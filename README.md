@@ -1,22 +1,101 @@
-# 신차 견적 비교 (미니 프로젝트)
+# 신차 견적 비교
 
-고객이 차량과 옵션을 골라 견적을 요청하면, 딜러들이 할인·할부 조건을 제출하고,
-고객은 받은 견적을 **월 납입금이 낮은 순**으로 비교하는 작은 서비스입니다.
+고객이 차량과 옵션을 골라 견적을 요청하면 딜러들이 할인·할부 조건을 제출하고, 고객이 받은 견적을 **월 납입금 순으로 비교**하는 미니 프로젝트입니다.
 
-> 지원을 준비하며 Claude Code로 제작했습니다.
+채용 지원을 준비하며 Laravel + React(Vite)를 익히려고 Claude Code로 제작했습니다 (2026.12, 1인).
 
-## 기술
+실서비스가 아닌 학습용이고, 배포하지 않았습니다. 범위는 견적 요청 → 견적 제출 → 비교까지입니다.
 
-| 구분 | 사용 기술 |
+## 화면
+
+**고객: 견적 요청과 받은 견적 비교**
+
+![고객 화면](docs/screenshots/customer.png)
+
+| 딜러: 견적 제출 | 관리자: 전체 목록 | 로그인 |
+| --- | --- | --- |
+| ![딜러 화면](docs/screenshots/dealer.png) | ![관리자 화면](docs/screenshots/admin.png) | ![로그인 화면](docs/screenshots/login.png) |
+
+## 기능 범위
+
+| 역할 | 되는 것 |
 | --- | --- |
-| 백엔드 | Laravel 13 (API 전용), PHP 8.5, Sanctum 토큰 인증 |
-| DB | PostgreSQL 17 |
-| 프론트 | React 19 + Vite + TypeScript |
-| 실행 | Docker Compose (`api`, `frontend`, `db`) |
+| 고객 | 차량·옵션을 골라 견적 요청 등록, 받은 견적을 월 납입금 낮은 순으로 비교. 자기 요청만 보임 |
+| 딜러 | 들어온 요청 목록 조회, 요청당 한 번 견적 제출(차량가 할인, 할부 개월, 연 금리). 자기 견적만 보임 |
+| 관리자 | 전체 요청과 견적 조회 (화면 하나) |
+
+만들지 않은 것: 회원 가입, 결제, 소셜 로그인, 알림, 견적 수정·삭제, 페이지네이션.
+
+## 구조
+
+Laravel 13 (API 전용, PHP 8.5) · Sanctum · PostgreSQL 17 · React 19 + Vite + TypeScript · Docker Compose
+
+```
+api/                       Laravel API
+  routes/api.php           라우트 8개
+  app/Http/Controllers     Auth, Car, QuoteRequest, Quote
+  app/Http/Requests        FormRequest (입력 검증)
+  app/Policies             QuoteRequestPolicy, QuotePolicy
+  app/Services             MonthlyPayment (월 납입금 계산)
+  tests/Feature            QuoteTest
+frontend/src/              React 화면 (역할별 페이지 3개 + 로그인)
+```
+
+**테이블** (금액은 모두 원 단위 정수)
+
+```
+users ──< quote_requests >── cars ──< car_options
+              │    └──< car_option_quote_request >──┘
+              └──< quotes >── users(딜러)
+```
+
+| 테이블 | 주요 컬럼 |
+| --- | --- |
+| `users` | name, email, password, role (`customer` / `dealer` / `admin`) |
+| `cars`, `car_options` | 차량(base_price)과 차량별 옵션(price) |
+| `quote_requests` | customer_id, car_id, total_price (요청 시점에 서버가 합산한 차량가 + 옵션가) |
+| `car_option_quote_request` | 요청에서 고른 옵션 (다대다) |
+| `quotes` | quote_request_id, dealer_id, discount, months, interest_rate, final_price, monthly_payment. `(quote_request_id, dealer_id)` 유니크 |
+
+**월 납입금은 서버에서 계산합니다.** 클라이언트는 할인·개월·금리만 보내고, 금액을 보내도 무시합니다. [MonthlyPayment](api/app/Services/MonthlyPayment.php)가 원리금균등상환 공식으로 계산해 `quotes.monthly_payment`에 저장합니다.
+
+```
+월 납입금 = P × r × (1+r)^n ÷ ((1+r)^n − 1)
+P = 차량가 − 할인, r = 연 금리 ÷ 12, n = 할부 개월 (무이자는 P ÷ n)
+예: 원금 2,700만 원, 36개월, 연 6% → 월 821,392원
+```
+
+**권한은 Policy와 쿼리 스코프로 처리합니다.**
+
+- 역할 확인: Policy의 `create`를 FormRequest의 `authorize()`에서 호출합니다 (고객만 요청 등록, 딜러만 견적 제출).
+- 남의 요청 차단: `QuoteRequestPolicy::view`가 소유자를 확인하고, 아니면 403을 돌려줍니다.
+- 목록 범위: 모델의 `visibleTo` 스코프가 쿼리에서 걸러 냅니다. 고객은 자기 요청만, 딜러는 요청 안의 자기 견적만 받습니다.
+- 중복 제출: FormRequest에서 422로 막습니다. 동시 요청으로 검사를 둘 다 통과하면 DB 유니크 제약이 막고, 이때도 422로 응답합니다.
+
+입력 검증은 모두 FormRequest에 있습니다. 옵션이 고른 차량의 것인지, 할인이 차량가보다 작은지도 여기서 확인합니다.
+
+## 테스트
+
+Feature 테스트 6개, 2026-12-28 실행 결과 **6개 통과 (26 assertions)**.
+
+```sh
+docker compose exec api php artisan test
+```
+
+| 테스트 | 확인하는 것 |
+| --- | --- |
+| 월 납입금을 서버에서 계산한다 | 원리금균등 계산 값, 무이자 계산 값, 클라이언트가 보낸 금액 무시 |
+| 고객은 남의 견적 요청을 조회할 수 없다 | 상세 403, 목록에서 제외 |
+| 딜러는 같은 요청에 견적을 두 번 제출할 수 없다 | 두 번째 제출 422, DB에 1건만 존재 |
+| 동시에 들어온 중복 제출도 422로 막는다 | 검증 통과 후 저장 직전에 같은 견적이 먼저 저장된 경우에도 500이 아닌 422 |
+| 딜러에게는 자기 견적만 보인다 | 다른 딜러의 견적은 응답에 없음 |
+| 고객은 견적을 제출할 수 없고 딜러는 요청을 등록할 수 없다 | 역할별 403 |
+
+테스트는 PostgreSQL이 아니라 메모리 SQLite에서 돕니다. 프론트 테스트는 없습니다.
 
 ## 실행 방법
 
-Docker만 있으면 됩니다.
+Docker만 있으면 됩니다. 처음 뜰 때 `.env` 생성, 마이그레이션, 시드를 자동으로 실행합니다.
 
 ```sh
 docker compose up --build
@@ -25,124 +104,17 @@ docker compose up --build
 - 화면: http://localhost:5173
 - API: http://localhost:8000/api
 
-`api` 컨테이너가 처음 뜰 때 `.env.example`을 복사해 `.env`를 만들고, 마이그레이션과 시드를 자동으로 실행합니다
-([api/docker-entrypoint.sh](api/docker-entrypoint.sh)). `.env`는 커밋하지 않습니다.
-
-코드를 고친 뒤에는 `docker compose up --build`로 다시 띄웁니다.
-DB까지 처음 상태로 되돌리려면 `docker compose down -v` 후 다시 실행합니다.
-
-### 시드 계정 (비밀번호는 모두 `password`)
-
-| 역할 | 이메일 |
+| 역할 | 시드 계정 (비밀번호는 모두 `password`) |
 | --- | --- |
 | 고객 | customer1@example.com, customer2@example.com |
 | 딜러 | dealer1@example.com, dealer2@example.com |
 | 관리자 | admin@example.com |
 
-차량 5종(아반떼, 쏘나타, K5, 쏘렌토, G80)과 옵션이 함께 들어갑니다. 가격은 예시용 임의 값입니다.
+차량 5종과 옵션이 함께 들어갑니다. 가격은 예시용 임의 값입니다.
 
-### 테스트
+## 한계
 
-```sh
-docker compose exec api php artisan test
-```
-
-테스트는 메모리 SQLite에서 돌기 때문에 실행 중인 DB의 데이터를 건드리지 않습니다.
-
-| 테스트 | 확인하는 것 |
-| --- | --- |
-| 월 납입금을 서버에서 계산한다 | 원리금균등 계산 값, 무이자 계산 값, 클라이언트가 보낸 금액 무시 |
-| 고객은 남의 견적 요청을 조회할 수 없다 | 상세 403, 목록에서 제외 |
-| 딜러는 같은 요청에 견적을 두 번 제출할 수 없다 | 두 번째 제출 422 |
-| 딜러에게는 자기 견적만 보인다 | 다른 딜러의 견적은 응답에 없음 |
-| 고객은 견적을 제출할 수 없고 딜러는 요청을 등록할 수 없다 | 역할별 403 |
-
-## 기능
-
-| 역할 | 할 수 있는 일 |
-| --- | --- |
-| 고객 | 차량·옵션을 골라 견적 요청 등록, 받은 견적을 월 납입금 순으로 비교 (자기 요청만 보임) |
-| 딜러 | 들어온 견적 요청 목록 조회, 요청당 한 번 견적 제출 (자기 견적만 보임) |
-| 관리자 | 전체 요청·견적 목록 조회 |
-
-## 테이블 구조
-
-금액은 모두 원 단위 정수입니다.
-
-```
-users ──< quote_requests >── cars ──< car_options
-              │    └──< car_option_quote_request >──┘
-              └──< quotes >── users(딜러)
-```
-
-| 테이블 | 주요 컬럼 | 설명 |
-| --- | --- | --- |
-| `users` | name, email, password, **role** | role은 `customer` / `dealer` / `admin` |
-| `cars` | brand, name, base_price | 차량 |
-| `car_options` | car_id, name, price | 차량별 옵션 |
-| `quote_requests` | customer_id, car_id, total_price | 고객의 견적 요청. total_price = 차량가 + 고른 옵션가 (요청 시점에 서버가 합산) |
-| `car_option_quote_request` | quote_request_id, car_option_id | 요청에서 고른 옵션 (다대다) |
-| `quotes` | quote_request_id, dealer_id, discount, months, interest_rate, final_price, monthly_payment | 딜러의 견적. `(quote_request_id, dealer_id)` 유니크 |
-
-이 밖에 Laravel 기본 테이블(`personal_access_tokens`, `cache`, `jobs`, `sessions` 등)이 있습니다.
-
-## API
-
-`/api/login`을 뺀 모든 API는 `Authorization: Bearer {토큰}` 헤더가 필요합니다.
-
-| 메서드 | 경로 | 설명 | 권한 |
-| --- | --- | --- | --- |
-| POST | `/api/login` | 로그인, 토큰 발급 | 누구나 |
-| GET | `/api/me` | 내 정보 | 로그인 |
-| POST | `/api/logout` | 현재 토큰 폐기 | 로그인 |
-| GET | `/api/cars` | 차량·옵션 목록 | 로그인 |
-| GET | `/api/quote-requests` | 견적 요청 목록 (견적 포함) | 고객은 자기 것만, 딜러·관리자는 전체 |
-| POST | `/api/quote-requests` | 견적 요청 등록 | 고객 |
-| GET | `/api/quote-requests/{id}` | 견적 요청 상세 | 고객은 자기 것만 |
-| POST | `/api/quote-requests/{id}/quotes` | 견적 제출 | 딜러, 요청당 1회 |
-
-## 월 납입금 계산
-
-서버의 [MonthlyPayment](api/app/Services/MonthlyPayment.php)가 원리금균등상환 방식으로 계산합니다.
-클라이언트는 할인·개월·금리만 보내고, 금액은 보내도 무시됩니다.
-
-```
-할부 원금 P = 차량가(옵션 포함) − 할인
-월 금리   r = 연 금리 ÷ 12
-월 납입금   = P × r × (1+r)^n ÷ ((1+r)^n − 1)     (n = 할부 개월)
-무이자(0%)  = P ÷ n
-```
-
-예: 원금 2,700만 원, 36개월, 연 6% → 월 821,392원
-
-## 코드 읽는 순서
-
-백엔드 (`api/`)
-
-1. [routes/api.php](api/routes/api.php) — 전체 API 한눈에
-2. [database/migrations/2026_12_25_000000_create_quote_tables.php](api/database/migrations/2026_12_25_000000_create_quote_tables.php) — 테이블
-3. [app/Models](api/app/Models) — 관계와 조회 범위(`visibleTo`)
-4. [app/Policies](api/app/Policies) — 누가 무엇을 할 수 있는지
-5. [app/Http/Requests](api/app/Http/Requests) — 입력 검증, 중복 제출 차단
-6. [app/Http/Controllers](api/app/Http/Controllers) — 실제 처리
-7. [app/Services/MonthlyPayment.php](api/app/Services/MonthlyPayment.php) — 월 납입금 계산
-8. [tests/Feature/QuoteTest.php](api/tests/Feature/QuoteTest.php) — 테스트
-
-프론트 (`frontend/src/`)
-
-1. [api.ts](frontend/src/api.ts) — 타입과 fetch 래퍼
-2. [App.tsx](frontend/src/App.tsx) — 로그인, 역할별 화면 분기
-3. [CustomerPage.tsx](frontend/src/CustomerPage.tsx), [DealerPage.tsx](frontend/src/DealerPage.tsx), [AdminPage.tsx](frontend/src/AdminPage.tsx)
-4. [RequestHead.tsx](frontend/src/RequestHead.tsx) — 세 화면이 같이 쓰는 요청 카드 머리 부분
-5. [index.css](frontend/src/index.css) — 화면 스타일 전체 (라이브러리 없이 CSS 파일 하나)
-
-## 권한을 지키는 방법
-
-- **역할 확인**: Policy의 `create`가 역할을 확인하고, FormRequest의 `authorize()`가 이를 호출합니다.
-- **남의 요청 차단**: `QuoteRequestPolicy::view`가 고객의 소유 여부를 확인합니다 (아니면 403).
-- **목록 범위**: 모델의 `visibleTo` 스코프가 쿼리 단계에서 걸러 냅니다. 고객은 자기 요청만, 딜러는 요청 안의 자기 견적만 받습니다.
-- **중복 제출**: FormRequest에서 422로 막고, DB 유니크 제약이 한 번 더 막습니다.
-
-## 일부러 넣지 않은 것
-
-결제, 소셜 로그인, 알림, 회원 가입, 견적 수정·삭제, 페이지네이션.
+- 학습용입니다. 배포, 운영 환경 설정, 로그·모니터링은 다루지 않았고 `php artisan serve` 개발 서버로 실행합니다.
+- Sanctum 토큰을 브라우저 `localStorage`에 저장합니다. 실서비스라면 쿠키 기반 SPA 인증을 검토해야 합니다.
+- 목록 API에 페이지네이션이 없고, 견적을 수정하거나 취소할 수 없습니다.
+- 할부 개월은 12·24·36·48·60, 금리는 0~20%로 고정했습니다. 선수금, 리스·렌트는 다루지 않습니다.
