@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Car;
+use App\Models\Quote;
 use App\Models\QuoteRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -82,6 +84,41 @@ class QuoteTest extends TestCase
         Sanctum::actingAs($this->user(Role::Dealer));
         $this->postJson("/api/quote-requests/{$quoteRequest->id}/quotes", $payload)->assertCreated();
         $this->postJson("/api/quote-requests/{$quoteRequest->id}/quotes", $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quote');
+
+        $this->assertDatabaseCount('quotes', 1);
+    }
+
+    public function test_동시에_들어온_중복_제출도_422로_막는다(): void
+    {
+        $quoteRequest = $this->quoteRequestOf($this->user(Role::Customer));
+        $dealer = $this->user(Role::Dealer);
+
+        // 동시 요청 재현: 검증(중복 없음)을 통과한 뒤 저장하기 직전에,
+        // 같은 딜러의 다른 요청이 먼저 저장된 상황을 만든다.
+        $otherRequestSaved = false;
+        Quote::creating(function () use (&$otherRequestSaved, $quoteRequest, $dealer) {
+            if ($otherRequestSaved) {
+                return;
+            }
+            $otherRequestSaved = true;
+
+            DB::table('quotes')->insert([
+                'quote_request_id' => $quoteRequest->id,
+                'dealer_id' => $dealer->id,
+                'discount' => 0,
+                'months' => 12,
+                'interest_rate' => 3,
+                'final_price' => 30_000_000,
+                'monthly_payment' => 2_540_811,
+            ]);
+        });
+
+        Sanctum::actingAs($dealer);
+        $this->postJson("/api/quote-requests/{$quoteRequest->id}/quotes", [
+            'discount' => 1_000_000, 'months' => 24, 'interest_rate' => 5.5,
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('quote');
 
