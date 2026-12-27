@@ -1,0 +1,35 @@
+# 실행: docker compose up --build
+# 화면: http://localhost:5173   API: http://localhost:8000/api
+name: car-quote # 폴더 이름이 한글이어도 실행되도록 프로젝트 이름을 고정
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: carquote
+      POSTGRES_USER: carquote
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carquote"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy # DB가 준비된 뒤에 마이그레이션을 돌린다
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

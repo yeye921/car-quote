@@ -1,0 +1,522 @@
+/* 화면 전체 스타일. 색과 모양은 맨 위 변수만 바꾸면 한 번에 바뀐다. */
+:root {
+  --blue: #0077ff; /* 버튼, 큰 강조 글씨 */
+  --blue-text: #0062d6; /* 작은 파란 글씨 (흰 배경에서 읽기 쉬운 진한 파랑) */
+  --blue-soft: #e0efff;
+  --ink: #141719;
+  --gray-text: #495057;
+  --gray-sub: #686f77;
+  --line: #e9ecef;
+  --bg: #f5f6f8;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'SUITE Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Noto Sans KR', sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ── 공통 배치 ── */
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.right {
+  text-align: right;
+  margin-left: auto;
+}
+
+.white {
+  background: #fff;
+}
+
+/* ── 상단 바 ── */
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar .container {
+  min-height: 72px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/* ── 글씨 ── */
+.eyebrow {
+  color: var(--blue-text);
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.headline {
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.headline em {
+  font-style: normal;
+  color: var(--blue);
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--gray-text);
+  max-width: 420px;
+  margin-top: 28px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gray-text);
+}
+
+.sub {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-sub);
+}
+
+.muted {
+  color: var(--gray-text);
+}
+
+.blue {
+  color: var(--blue-text);
+}
+
+.price {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.price.big {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.error {
+  color: #c92a2a;
+  font-weight: 600;
+}
+
+/* ── 머리 영역 (헤드라인 + 옆 내용) ── */
+.hero {
+  padding-top: 64px;
+  padding-bottom: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.hero > * {
+  min-width: 0;
+}
+
+.hero.top {
+  align-items: flex-start;
+}
+
+.section {
+  padding-top: 48px;
+  padding-bottom: 88px;
+}
+
+/* ── 카드와 상자 ── */
+.card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.panel {
+  background: var(--bg);
+  border-radius: 22px;
+  padding: 24px 26px;
+}
+
+.panel.soft {
+  background: var(--blue-soft);
+}
+
+.panel.white {
+  background: #fff;
+}
+
+.panel.outline {
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.stat {
+  background: var(--bg);
+  border-radius: 22px;
+  padding: 18px 24px;
+  min-width: 104px;
+}
+
+.stat.soft {
+  background: var(--blue-soft);
+}
+
+.stat strong {
+  display: block;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+/* ── 칩과 배지 ── */
+.chip {
+  background: var(--bg);
+  color: var(--gray-text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.badge {
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.badge.blue-fill {
+  background: var(--blue);
+}
+
+.badge.soft {
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+
+.badge.gray {
+  background: var(--bg);
+  color: var(--gray-text);
+}
+
+.rank {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--gray-text);
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rank.first {
+  background: var(--blue);
+  color: #fff;
+}
+
+/* ── 버튼 ── */
+.btn {
+  min-height: 60px;
+  padding: 0 40px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--gray-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ── 입력 ── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* 가로로 나란히 놓인 입력 칸은 남는 폭을 나눠 갖는다 */
+.row > .field {
+  flex: 1 1 160px;
+}
+
+.input {
+  min-height: 56px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 18px;
+  border: 2px solid #fff;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  outline: 0;
+}
+
+.input.on-white {
+  background: var(--bg);
+  border-color: var(--bg);
+}
+
+.input:focus {
+  border-color: var(--blue);
+  background: #fff;
+}
+
+/* 차량 고르기 타일 */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  text-align: left;
+  padding: 16px;
+  border-radius: 18px;
+  border: 2px solid #fff;
+  background: #fff;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.tile strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--blue);
+}
+
+/* 옵션 체크 알약 */
+.pill {
+  min-height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill:has(input:checked) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.pill input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* 여러 개 중 하나 고르기 (할부 개월, 체험 계정) */
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 6px;
+}
+
+.segments button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--gray-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ── 표 (관리자) ── */
+.table-box {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th,
+td {
+  padding: 16px 18px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+
+thead th {
+  background: var(--bg);
+  color: var(--gray-text);
+  font-size: 13px;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ── 로그인 ── */
+.login {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  background: #fff;
+}
+
+.login > * {
+  flex: 1 1 420px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 56px;
+}
+
+.login-intro {
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 64px;
+}
+
+.login-intro .headline em {
+  color: #4da0ff;
+}
+
+.login-intro .lead {
+  color: #ced4da;
+}
+
+.login-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-form form {
+  width: 100%;
+  max-width: 420px;
+}
