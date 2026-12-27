@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
 
         // 계정 (비밀번호는 모두 "password")
         $accounts = [
-            ['김하나', 'customer1@example.com', Role::Customer],
+            ['김예원', 'customer1@example.com', Role::Customer],
             ['이두리', 'customer2@example.com', Role::Customer],
             ['박세종', 'dealer1@example.com', Role::Dealer],
             ['최네오', 'dealer2@example.com', Role::Dealer],
